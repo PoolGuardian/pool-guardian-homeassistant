@@ -46,6 +46,15 @@ def _freeze(data: dict[str, Any]) -> dict[str, Any]:
     return _live(data).get("freeze") or {}
 
 
+def _limited(data: dict[str, Any]) -> dict[str, Any]:
+    """Limited mode block (controller firmware 1.0.538+).
+
+    Absent on older firmware, in which case the entities read unknown
+    rather than a confident "off".
+    """
+    return _live(data).get("limited") or {}
+
+
 def _cloud_connected(data: dict[str, Any]) -> bool | None:
     """Whether the controller currently has a working cloud session.
 
@@ -123,6 +132,24 @@ BINARY_SENSORS: tuple[PoolGuardianBinarySensorDescription, ...] = (
         translation_key="freeze_lockout_active",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: _freeze(d).get("lockout_active"),
+    ),
+    # ── Limited mode ────────────────────────────────────────────────────────
+    # One water sensor is offline and the controller is draining on the other
+    # one alone, with reduced protection. A problem the owner should see on a
+    # dashboard, not only in a push notification.
+    PoolGuardianBinarySensorDescription(
+        key="limited_mode",
+        translation_key="limited_mode",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        value_fn=lambda d: _limited(d).get("active"),
+    ),
+    # A limited run reached its time limit with the remaining sensor still
+    # wet; the pump stays off until the owner releases it in the app.
+    PoolGuardianBinarySensorDescription(
+        key="limited_pump_held",
+        translation_key="limited_pump_held",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        value_fn=lambda d: _limited(d).get("pump_held"),
     ),
     # ── Controller diagnostics ──────────────────────────────────────────────
     PoolGuardianBinarySensorDescription(

@@ -73,6 +73,8 @@
       "freeze_protect_active": { "name": "Freeze protection active" },
       "freeze_conditions_met": { "name": "Freeze warning" },
       "freeze_lockout_active": { "name": "Freeze pump lockout" },
+      "limited_mode": { "name": "Limited mode" },
+      "limited_pump_held": { "name": "Limited mode pump stopped" },
       "cloud_connected": { "name": "Cloud link" }
     }
   }

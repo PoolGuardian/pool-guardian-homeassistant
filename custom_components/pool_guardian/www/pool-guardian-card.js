@@ -23,7 +23,7 @@
  * genuinely absent.
  */
 
-const CARD_VERSION = "1.1.1";
+const CARD_VERSION = "1.1.2";
 
 /* Entity suffixes, by domain.
  *
@@ -46,6 +46,8 @@ const WANTED = {
     freezeActive: "_freeze_protection_active",
     freezeWarning: "_freeze_warning",
     freezeLockout: "_freeze_pump_lockout",
+    limited: "_limited_mode",
+    limitedHeld: "_limited_mode_pump_stopped",
     cloud: "_cloud_link",
   },
   sensor: {
@@ -230,12 +232,21 @@ class PoolGuardianCard extends HTMLElement {
     // No alert count here on purpose: the controller removed active_alerts in
     // 1.0.398, so attention is derived from conditions the device still
     // reports -- a freeze lockout or a sensor that stopped talking.
-    const attention = lockout || highOff || lowOff;
+    // Limited mode (controller 1.0.538+): one sensor is offline and the unit
+    // is draining on the other alone. Still attention, but named, so the
+    // owner can tell it from a unit whose pump is simply blocked.
+    const limited = isOn(e.limited);
+    const limitedHeld = isOn(e.limitedHeld);
+    const attention = lockout || highOff || lowOff || limited || limitedHeld;
     const tone = attention ? "attn" : pumping ? "run" : "idle";
     const stateLabel = attention
       ? lockout
         ? "Locked out"
-        : "Attention"
+        : limitedHeld
+          ? "Limited mode: pump stopped"
+          : limited
+            ? "Limited mode"
+            : "Attention"
       : has(e.state)
         ? e.state.state
         : pumping
